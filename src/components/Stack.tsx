@@ -55,31 +55,79 @@ export function Stack() {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      gsap.from('.js-stack-title', {
-        yPercent: 100,
+      gsap.from('.js-stack-kicker', {
+        y: 14,
         opacity: 0,
-        duration: 0.85,
-        ease: 'power4.out',
+        duration: 0.65,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 86%',
+          start: 'top 88%',
           once: true,
         },
       });
 
-      gsap.from('.js-stack-col', {
-        y: 20,
+      gsap.from('.js-stack-title', {
+        yPercent: 108,
         opacity: 0,
-        duration: 0.7,
-        stagger: 0.08,
-        ease: 'expo.out',
+        duration: 0.9,
+        ease: 'power4.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
-          trigger: '.js-stack-grid',
-          start: 'top 86%',
+          trigger: sectionRef.current,
+          start: 'top 88%',
           once: true,
         },
+      });
+
+      gsap.from('.js-stack-rule', {
+        scaleX: 0,
+        transformOrigin: 'left center',
+        duration: 0.85,
+        ease: 'expo.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+
+      gsap.utils.toArray<HTMLElement>('.js-stack-col').forEach((col) => {
+        const colHead = col.querySelector('.js-stack-col-head');
+        const items = col.querySelectorAll('.js-stack-item');
+
+        if (colHead) {
+          gsap.from(colHead, {
+            y: 16,
+            opacity: 0,
+            duration: 0.6,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: col,
+              start: 'top 90%',
+              once: true,
+            },
+          });
+        }
+
+        if (items.length > 0) {
+          gsap.from(items, {
+            y: 16,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.055,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: col,
+              start: 'top 88%',
+              once: true,
+            },
+          });
+        }
       });
     }, sectionRef);
 
@@ -96,9 +144,9 @@ export function Stack() {
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         {/* Section Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.09] py-8 sm:py-10">
+        <div className="relative flex flex-wrap items-end justify-between gap-4 py-8 sm:py-10">
           <div>
-            <p className="font-mono text-[11px] tracking-[0.16em] text-[#FF4D00]">
+            <p className="js-stack-kicker font-mono text-[11px] tracking-[0.16em] text-[#FF4D00]">
               02 // SYSTEM &amp; STACK
             </p>
             <h2 className="mt-2 overflow-hidden text-3xl font-semibold tracking-[-0.03em] text-[#F4F4F5] sm:text-4xl lg:text-5xl">
@@ -106,19 +154,24 @@ export function Stack() {
             </h2>
           </div>
 
-          <span className="font-mono text-xs tracking-[0.14em] text-[#8A8A93]">
+          <span className="js-stack-kicker font-mono text-xs tracking-[0.14em] text-[#8A8A93]">
             [ {totalCount} MODULES ]
           </span>
+
+          <div
+            aria-hidden="true"
+            className="js-stack-rule absolute bottom-0 left-0 h-px w-full bg-white/[0.09]"
+          />
         </div>
 
-        {/* 2-Column Architectural Grid with single-line rows & right-aligned descriptors */}
-        <div className="js-stack-grid grid grid-cols-1 divide-y divide-white/[0.09] md:grid-cols-2 md:divide-x md:divide-y-0">
+        {/* 2-Column Architectural Grid with per-column & per-row cascade */}
+        <div className="grid grid-cols-1 divide-y divide-white/[0.09] md:grid-cols-2 md:divide-x md:divide-y-0">
           {PORTFOLIO_DATA.stack.map((category) => (
             <div
               key={category.index}
               className="js-stack-col flex flex-col py-8 md:px-10 md:first:pl-0 md:last:pr-0 lg:py-10"
             >
-              <div className="mb-6 flex items-center justify-between gap-4 border-b border-white/[0.09] pb-4">
+              <div className="js-stack-col-head mb-6 flex items-center justify-between gap-4 border-b border-white/[0.09] pb-4">
                 <h3 className="font-mono text-xs font-medium tracking-[0.14em] text-[#F4F4F5]">
                   {category.title}
                 </h3>
@@ -131,7 +184,7 @@ export function Stack() {
                 {category.items.map((item) => (
                   <li
                     key={item.name}
-                    className="group flex items-center justify-between gap-4 py-3.5 transition-colors"
+                    className="js-stack-item group flex items-center justify-between gap-4 py-3.5 transition-colors"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       {renderStackIcon(item.icon)}

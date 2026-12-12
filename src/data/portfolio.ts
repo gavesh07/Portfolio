@@ -125,13 +125,13 @@ export const PORTFOLIO_DATA = {
       tagline: 'Full-stack authentication routes and frontend access flows.',
       details:
         'Collaborated on a student campus platform; implemented backend authentication endpoints (auth.py, auth_routes.py) and corresponding frontend login/signup pages.',
-      stack: ['Python', 'REST API', 'React', 'Git'],
+      stack: ['Python', 'FastAPI', 'REST API', 'SQLite'],
       links: [
         { label: 'SOURCE', url: 'https://github.com/pranav-pushya/Campus-Connect' },
       ],
-      previewImage: undefined,
+      previewImage: '/previews/campus-connect.webp',
       previewSchematic: 'campus-connect',
-      previewLabel: 'PIPELINE // AUTH_ROUTES.PY',
+      previewLabel: 'DASHBOARD // CAMPUS-CONNECT',
     },
     // Project 03 (CLI Movie & Watchlist Tool) — uncomment once repository is pushed live on GitHub:
     // {

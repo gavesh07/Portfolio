@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Menu, X } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface NavbarProps {
   onNavigate: (target: string | number) => void;
@@ -23,6 +26,8 @@ export function Navbar({ onNavigate, onMenuOpenChange }: NavbarProps) {
   const [activeHref, setActiveHref] = useState<string>('');
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const headerRef = useRef<HTMLElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,6 +36,32 @@ export function Navbar({ onNavigate, onMenuOpenChange }: NavbarProps) {
     }, 1000);
 
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const progressEl = progressRef.current;
+    if (!progressEl) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        progressEl,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            start: 0,
+            end: 'max',
+            scrub: 0.15,
+          },
+        },
+      );
+    }, headerRef);
+
+    return () => ctx.revert();
   }, []);
 
   useEffect(() => {
@@ -123,7 +154,10 @@ export function Navbar({ onNavigate, onMenuOpenChange }: NavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-white/[0.09] bg-[#09090B]/88 backdrop-blur-sm">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-50 w-full border-b border-white/[0.09] bg-[#09090B]/88 backdrop-blur-sm"
+      >
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
           <a
             href="#top"
@@ -178,12 +212,19 @@ export function Navbar({ onNavigate, onMenuOpenChange }: NavbarProps) {
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation-overlay"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-none border border-white/[0.12] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#FF4D00] hover:text-[#FF4D00] md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-none border border-white/[0.12] bg-[#111114] text-[#F4F4F5] transition-transform duration-150 hover:border-[#FF4D00] hover:text-[#FF4D00] active:scale-95 md:hidden"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
+
+        {/* 1px GPU scroll progress telemetry line */}
+        <div
+          ref={progressRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 h-[1px] w-full origin-left scale-x-0 bg-[#FF4D00]"
+        />
       </header>
 
       {mobileOpen && (

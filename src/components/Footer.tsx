@@ -20,7 +20,7 @@ export function Footer({ onBackToTop }: FooterProps) {
         <button
           type="button"
           onClick={onBackToTop}
-          className="group inline-flex items-center gap-2 rounded-none border border-white/[0.12] bg-[#111114] px-3.5 py-2 font-mono text-[11px] tracking-[0.14em] text-[#F4F4F5] transition-colors hover:border-[#FF4D00] hover:text-[#FF4D00]"
+          className="group inline-flex items-center gap-2 rounded-none border border-white/[0.12] bg-[#111114] px-3.5 py-2 font-mono text-[11px] tracking-[0.14em] text-[#F4F4F5] transition-[border-color,color,transform] duration-150 hover:border-[#FF4D00] hover:text-[#FF4D00] active:scale-[0.97]"
         >
           <span>{PORTFOLIO_DATA.footer.backToTop}</span>
           <ArrowUp className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" />

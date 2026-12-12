@@ -10,6 +10,7 @@ const GRID_SPACING = 36;
 const INFLUENCE_RADIUS = 165;
 const INFLUENCE_RADIUS_SQ = INFLUENCE_RADIUS * INFLUENCE_RADIUS;
 const MAX_DISPLACEMENT = 6;
+const TAP_DURATION_MS = 750;
 
 export function CanvasGrid() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -24,7 +25,9 @@ export function CanvasGrid() {
     if (!ctx) return;
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const coarsePointerQuery = window.matchMedia('(hover: none), (pointer: coarse)');
     let reducedMotion = motionQuery.matches;
+    let isTouchDevice = coarsePointerQuery.matches;
     let isVisible = true;
     let rafId: number | null = null;
     let width = 0;
@@ -39,6 +42,13 @@ export function CanvasGrid() {
       y: -9999,
       active: false,
       intensity: 0,
+    };
+
+    const tapPulse = {
+      x: -9999,
+      y: -9999,
+      startTime: 0,
+      active: false,
     };
 
     const rebuildNodes = () => {
@@ -59,26 +69,23 @@ export function CanvasGrid() {
       }
     };
 
-    const resizeCanvas = () => {
-      const rect = container.getBoundingClientRect();
-      width = Math.max(1, Math.floor(rect.width));
-      height = Math.max(1, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      rebuildNodes();
-      drawFrame();
-    };
-
-    const drawFrame = () => {
+    const drawFrame = (now = performance.now()) => {
       ctx.clearRect(0, 0, width, height);
 
       const usePointer = !reducedMotion && pointer.intensity > 0.005;
+      const useAmbientSweep = !reducedMotion && isTouchDevice && isVisible;
+      const sweepPhase = useAmbientSweep ? ((now * 0.00024) % 1) * (width + height + 260) - 130 : -9999;
+
+      let tapElapsed = 0;
+      let tapProgress = 0;
+      if (tapPulse.active && !reducedMotion) {
+        tapElapsed = now - tapPulse.startTime;
+        if (tapElapsed >= TAP_DURATION_MS) {
+          tapPulse.active = false;
+        } else {
+          tapProgress = tapElapsed / TAP_DURATION_MS;
+        }
+      }
 
       for (let i = 0; i < nodes.length; i += 1) {
         const node = nodes[i];
@@ -99,7 +106,33 @@ export function CanvasGrid() {
 
             drawX += (dx / dist) * push;
             drawY += (dy / dist) * push;
-            glow = eased * pointer.intensity;
+            glow = Math.max(glow, eased * pointer.intensity);
+          }
+        }
+
+        if (tapPulse.active && !reducedMotion) {
+          const dx = node.x - tapPulse.x;
+          const dy = node.y - tapPulse.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const ringRadius = tapProgress * 220;
+          const ringBand = Math.abs(dist - ringRadius);
+          if (ringBand < 55) {
+            const ringFalloff = (1 - ringBand / 55) * (1 - tapProgress);
+            const push = 4.5 * ringFalloff;
+            if (dist > 0.001) {
+              drawX += (dx / dist) * push;
+              drawY += (dy / dist) * push;
+            }
+            glow = Math.max(glow, ringFalloff * 0.85);
+          }
+        }
+
+        if (useAmbientSweep) {
+          const diag = node.x + node.y * 0.65;
+          const delta = Math.abs(diag - sweepPhase);
+          if (delta < 120) {
+            const wave = 1 - delta / 120;
+            glow = Math.max(glow, wave * wave * 0.42);
           }
         }
 
@@ -140,7 +173,7 @@ export function CanvasGrid() {
       }
     };
 
-    const tick = () => {
+    const tick = (now: number) => {
       rafId = null;
       if (!isVisible || reducedMotion || document.hidden) return;
 
@@ -157,22 +190,21 @@ export function CanvasGrid() {
         }
       }
 
-      drawFrame();
+      drawFrame(now);
 
       const dx = Math.abs(pointer.targetX - pointer.x);
       const dy = Math.abs(pointer.targetY - pointer.y);
-      const needsMoreFrames =
-        pointer.active && (dx > 0.25 || dy > 0.25 || pointer.intensity < 0.995)
-          ? true
-          : !pointer.active && pointer.intensity > 0.005;
+      const needsPointerFrames =
+        (pointer.active && (dx > 0.25 || dy > 0.25 || pointer.intensity < 0.995)) ||
+        (!pointer.active && pointer.intensity > 0.005);
 
-      if (needsMoreFrames) {
+      if (needsPointerFrames || tapPulse.active || isTouchDevice) {
         rafId = window.requestAnimationFrame(tick);
       } else if (!pointer.active) {
         pointer.intensity = 0;
         pointer.x = -9999;
         pointer.y = -9999;
-        drawFrame();
+        drawFrame(now);
       }
     };
 
@@ -182,8 +214,27 @@ export function CanvasGrid() {
       }
     };
 
+    const resizeCanvas = () => {
+      const rect = container.getBoundingClientRect();
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      rebuildNodes();
+      drawFrame();
+      if (isTouchDevice && !reducedMotion && isVisible) {
+        requestTick();
+      }
+    };
+
     const handlePointerMove = (event: PointerEvent) => {
-      if (reducedMotion || !isVisible) return;
+      if (reducedMotion || !isVisible || event.pointerType === 'touch') return;
       const rect = canvas.getBoundingClientRect();
       const inside =
         event.clientX >= rect.left &&
@@ -202,6 +253,24 @@ export function CanvasGrid() {
       }
     };
 
+    const handlePointerDown = (event: PointerEvent) => {
+      if (reducedMotion || !isVisible) return;
+      const rect = canvas.getBoundingClientRect();
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+
+      if (inside) {
+        tapPulse.x = event.clientX - rect.left;
+        tapPulse.y = event.clientY - rect.top;
+        tapPulse.startTime = performance.now();
+        tapPulse.active = true;
+        requestTick();
+      }
+    };
+
     const handlePointerLeave = () => {
       if (pointer.active) {
         pointer.active = false;
@@ -212,7 +281,7 @@ export function CanvasGrid() {
     const handleVisibilityChange = () => {
       if (document.hidden) {
         stopLoop();
-      } else if (isVisible && pointer.active && !reducedMotion) {
+      } else if (isVisible && !reducedMotion && (pointer.active || tapPulse.active || isTouchDevice)) {
         requestTick();
       }
     };
@@ -223,8 +292,18 @@ export function CanvasGrid() {
         stopLoop();
         pointer.active = false;
         pointer.intensity = 0;
+        tapPulse.active = false;
+      } else if (isTouchDevice && isVisible) {
+        requestTick();
       }
       drawFrame();
+    };
+
+    const handleCoarseChange = (event: MediaQueryListEvent) => {
+      isTouchDevice = event.matches;
+      if (isTouchDevice && isVisible && !reducedMotion) {
+        requestTick();
+      }
     };
 
     const resizeObserver = new ResizeObserver(resizeCanvas);
@@ -239,7 +318,7 @@ export function CanvasGrid() {
           stopLoop();
         } else {
           drawFrame();
-          if (pointer.active && !reducedMotion) {
+          if (!reducedMotion && (pointer.active || tapPulse.active || isTouchDevice)) {
             requestTick();
           }
         }
@@ -249,10 +328,12 @@ export function CanvasGrid() {
     intersectionObserver.observe(container);
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     document.addEventListener('mouseleave', handlePointerLeave);
     window.addEventListener('blur', handlePointerLeave);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     motionQuery.addEventListener('change', handleMotionChange);
+    coarsePointerQuery.addEventListener('change', handleCoarseChange);
 
     resizeCanvas();
 
@@ -261,10 +342,12 @@ export function CanvasGrid() {
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('mouseleave', handlePointerLeave);
       window.removeEventListener('blur', handlePointerLeave);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       motionQuery.removeEventListener('change', handleMotionChange);
+      coarsePointerQuery.removeEventListener('change', handleCoarseChange);
     };
   }, []);
 

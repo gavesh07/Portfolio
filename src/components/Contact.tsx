@@ -50,31 +50,71 @@ export function Contact() {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      gsap.from('.js-contact-title', {
-        yPercent: 100,
+      gsap.from('.js-contact-kicker', {
+        y: 14,
         opacity: 0,
-        duration: 0.85,
-        ease: 'power4.out',
+        duration: 0.65,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 86%',
+          start: 'top 88%',
           once: true,
         },
       });
 
-      gsap.from('.js-contact-item', {
-        y: 18,
+      gsap.from('.js-contact-title', {
+        yPercent: 108,
         opacity: 0,
-        duration: 0.7,
-        stagger: 0.08,
-        ease: 'expo.out',
+        duration: 0.9,
+        ease: 'power4.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
-          trigger: '.js-contact-grid',
+          trigger: sectionRef.current,
           start: 'top 88%',
           once: true,
         },
+      });
+
+      gsap.from('.js-contact-rule', {
+        scaleX: 0,
+        transformOrigin: 'left center',
+        duration: 0.85,
+        ease: 'expo.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+
+      gsap.from('.js-contact-callout', {
+        yPercent: 100,
+        opacity: 0,
+        duration: 0.9,
+        ease: 'power4.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.js-contact-callout-wrap',
+          start: 'top 90%',
+          once: true,
+        },
+      });
+
+      gsap.utils.toArray<HTMLElement>('.js-contact-item').forEach((item) => {
+        gsap.from(item, {
+          y: 24,
+          opacity: 0,
+          duration: 0.75,
+          ease: 'power4.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: item,
+            start: 'top 92%',
+            once: true,
+          },
+        });
       });
     }, sectionRef);
 
@@ -98,9 +138,9 @@ export function Contact() {
     <section id="contact" ref={sectionRef} className="bg-[#09090B]">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         {/* Section Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.09] py-8 sm:py-10">
+        <div className="relative flex flex-wrap items-end justify-between gap-4 py-8 sm:py-10">
           <div>
-            <p className="font-mono text-[11px] tracking-[0.16em] text-[#FF4D00]">
+            <p className="js-contact-kicker font-mono text-[11px] tracking-[0.16em] text-[#FF4D00]">
               04 // CONTACT
             </p>
             <h2 className="mt-2 overflow-hidden text-3xl font-semibold tracking-[-0.03em] text-[#F4F4F5] sm:text-4xl lg:text-5xl">
@@ -108,20 +148,25 @@ export function Contact() {
             </h2>
           </div>
 
-          <span className="font-mono text-xs tracking-[0.14em] text-[#8A8A93]">
+          <span className="js-contact-kicker font-mono text-xs tracking-[0.14em] text-[#8A8A93]">
             [ DIRECT CHANNELS ]
           </span>
+
+          <div
+            aria-hidden="true"
+            className="js-contact-rule absolute bottom-0 left-0 h-px w-full bg-white/[0.09]"
+          />
         </div>
 
         {/* Bold Closing Callout */}
-        <div className="border-b border-white/[0.09] py-10 sm:py-14 lg:py-16">
-          <p className="max-w-4xl text-2xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#F4F4F5] sm:text-4xl lg:text-5xl">
+        <div className="js-contact-callout-wrap overflow-hidden border-b border-white/[0.09] py-10 sm:py-14 lg:py-16">
+          <p className="js-contact-callout max-w-4xl text-2xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#F4F4F5] sm:text-4xl lg:text-5xl">
             {PORTFOLIO_DATA.contact.callout}
           </p>
         </div>
 
         {/* Interactive Email Copy Trigger + Social Links */}
-        <div className="js-contact-grid grid grid-cols-1 divide-y divide-white/[0.09] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-white/[0.09] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
           {/* Copyable Email Trigger */}
           <div className="js-contact-item py-8 lg:col-span-7 lg:py-10 lg:pr-10">
             <p className="mb-3 font-mono text-[11px] tracking-[0.14em] text-[#8A8A93]">
@@ -132,7 +177,7 @@ export function Contact() {
               type="button"
               onClick={handleCopyEmail}
               aria-live="polite"
-              className="group flex w-full flex-wrap items-center justify-between gap-4 rounded-none border border-white/[0.12] bg-[#111114] px-5 py-5 text-left transition-colors hover:border-[#FF4D00] sm:px-6 sm:py-6"
+              className="group flex w-full flex-wrap items-center justify-between gap-4 rounded-none border border-white/[0.12] bg-[#111114] px-5 py-5 text-left transition-[border-color,transform] duration-150 hover:border-[#FF4D00] active:scale-[0.985] sm:px-6 sm:py-6"
             >
               <span className="break-all text-lg font-medium tracking-[-0.02em] text-[#F4F4F5] transition-colors group-hover:text-white sm:text-2xl lg:text-[1.75rem]">
                 {PORTFOLIO_DATA.contact.email}
@@ -182,7 +227,7 @@ export function Contact() {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-between gap-4 py-6 transition-colors hover:bg-[#111114]/60 lg:px-8 lg:py-8"
+                  className="group flex items-center justify-between gap-4 py-6 transition-colors hover:bg-[#111114]/60 active:bg-[#111114] lg:px-8 lg:py-8"
                 >
                   <div>
                     <p className="font-mono text-[11px] tracking-[0.14em] text-[#8A8A93] transition-colors group-hover:text-[#FF4D00]">
